@@ -30,3 +30,22 @@
 
 ## 🔗 Live Demo & Documentation:
 👉 [Swagger UI Documentation](https://ai-web-scraper-api-2cwx.onrender.com/docs)
+
+## Configuration
+
+Set the API key before starting the service:
+
+```bash
+export SCRAPER_API_KEY="use-a-long-random-secret"
+export DATABASE_URL="sqlite:///./scraper.db"
+uvicorn main:app --host 0.0.0.0 --port 8000
+```
+
+Send the key with each protected request:
+
+```bash
+curl -H "x-api-key: $SCRAPER_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"url":"https://example.com"}' \
+  http://localhost:8000/scrape
+```

@@ -1,7 +1,7 @@
-fastapi
-uvicorn
-pydantic
-httpx
-beautifulsoup4
-sqlalchemy
+fastapi>=0.115,<1
+uvicorn[standard]>=0.32,<1
+pydantic>=2.10,<3
+httpx>=0.28,<1
+beautifulsoup4>=4.12,<5
+sqlalchemy>=2.0,<3
 slowapi==0.1.9

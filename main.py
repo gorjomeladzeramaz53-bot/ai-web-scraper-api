@@ -20,19 +20,24 @@ from sqlalchemy.orm import Session, declarative_base, sessionmaker
 limiter = Limiter(key_func=get_remote_address)
 
 API_KEY_NAME = "x-api-key"
-VALID_API_KEY = os.getenv("SCRAPER_API_KEY")
+VALID_API_KEY = os.getenv("SCRAPER_API_KEY", "").strip()
+VALID_API_KEY = VALID_API_KEY or None
 api_key_header = APIKeyHeader(name=API_KEY_NAME, auto_error=False)
 
 
 def verify_api_key(api_key: str = Security(api_key_header)):
     if not VALID_API_KEY:
         raise HTTPException(status_code=503, detail="API authentication is not configured")
-    if not api_key or not secrets.compare_digest(api_key, VALID_API_KEY):
-        raise HTTPException(status_code=401, detail="Forbidden: Invalid or missing API Key")
+    if not api_key or not secrets.compare_digest(
+        api_key.encode("utf-8"), VALID_API_KEY.encode("utf-8")
+    ):
+        raise HTTPException(status_code=401, detail="Invalid or missing API key")
     return api_key
 
 
-DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./scraper.db")
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./scraper.db").strip()
+if not DATABASE_URL:
+    raise RuntimeError("DATABASE_URL must not be empty")
 connect_args = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
 engine = create_engine(DATABASE_URL, connect_args=connect_args)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
@@ -90,16 +95,28 @@ MAX_RESPONSE_BYTES = 2 * 1024 * 1024
 
 def validate_public_url(url: str) -> None:
     parsed = urlparse(url)
-    if parsed.scheme not in {"http", "https"} or not parsed.hostname:
+    if (
+        parsed.scheme not in {"http", "https"}
+        or not parsed.hostname
+        or parsed.username is not None
+        or parsed.password is not None
+    ):
         raise HTTPException(status_code=400, detail="Only HTTP and HTTPS URLs are allowed")
 
     try:
         addresses = {
-            item[4][0]
-            for item in socket.getaddrinfo(parsed.hostname, parsed.port or None)
+            result[4][0]
+            for result in socket.getaddrinfo(
+                parsed.hostname,
+                parsed.port or (443 if parsed.scheme == "https" else 80),
+                type=socket.SOCK_STREAM,
+            )
         }
-    except socket.gaierror as exc:
+    except OSError as exc:
         raise HTTPException(status_code=400, detail="Unable to resolve the target hostname") from exc
+
+    if not addresses:
+        raise HTTPException(status_code=400, detail="Unable to resolve the target hostname")
 
     for address in addresses:
         try:
@@ -226,3 +243,17 @@ def get_history(
         "limit": limit,
         "data": [ScrapeHistoryResponse.model_validate(item) for item in history],
     }
+
+
+@app.get("/history/{history_id}", response_model=ScrapeHistoryResponse)
+@limiter.limit("10/minute")
+def get_history_entry(
+    history_id: int,
+    request: Request,
+    db: Session = Depends(get_db),
+    api_key: str = Depends(verify_api_key),
+):
+    history_entry = db.query(ScrapeHistory).filter(ScrapeHistory.id == history_id).first()
+    if history_entry is None:
+        raise HTTPException(status_code=404, detail="Scrape history entry not found")
+    return history_entry

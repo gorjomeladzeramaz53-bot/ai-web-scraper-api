@@ -38,13 +38,19 @@ Install dependencies and configure the service before starting it:
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 export SCRAPER_API_KEY="use-a-long-random-secret"
 export DATABASE_URL="sqlite:///./scraper.db"
 uvicorn main:app --host 0.0.0.0 --port 8000
 ```
 
 The `SCRAPER_API_KEY` must be sent as `x-api-key` when calling scraper endpoints. `DATABASE_URL` defaults to `sqlite:///./scraper.db`.
+
+Run the automated API tests from the project root:
+
+```bash
+python -m pytest
+```
 
 ```bash
 curl -H "x-api-key: $SCRAPER_API_KEY" \

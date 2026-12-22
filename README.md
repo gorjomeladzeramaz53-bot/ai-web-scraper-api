@@ -1,65 +1,48 @@
 # AI Web Scraper & Intelligence API
 
-ინტელექტუალური ვებ-სქრეიპერი და საიტების ანალიტიკური მიკროსერვისი, აგებული **Python**, **FastAPI**, **HTTPX**, **BeautifulSoup4** და **SQLAlchemy**-ზე.
+High-speed asynchronous web scraping and content analysis microservice built with Python and FastAPI. Designed for automated data extraction, competitor monitoring, and structured content pipelines.
 
-## 🚀 ფუნქციონალი
-- **Asynchronous Web Scraping:** ვებგვერდების ასინქრონული წაკითხვა `httpx`-ის გამოყენებით.
-- **HTML Parsing & Analytics:** სათაურის, ტექსტური სნიპეტის, ბმულებისა და სურათების რაოდენობის ავტომატური ამოღება `BeautifulSoup4`-ით.
-- **Database History & Pagination:** სქრეიბინგის ჩანაწერების შენახვა ბაზაში (`SQLAlchemy`) და ისტორიის წაკითხვა `page` და `limit` პარამეტრებით (`/history`, `/history/{id}`).
-- **Security & Rate Limiting:** API გასაღებით (`x-api-key`) ავტორიზაცია, URL-ის უსაფრთხო ვალიდაცია (შიდა/ლოკალური ქსელების დაბლოკვა) და მოთხოვნების შეზღუდვა (`SlowAPI`).
-- **Automated Testing:** API სცენარების ავტომატური ტესტირება `pytest`-ით.
+## Key Features
+* **Async Data Fetching:** Non-blocking page retrieval with `httpx` for fast concurrent requests.
+* **HTML Parsing & Extraction:** Extracts page titles, clean text snippets, link counts, and image metrics via `BeautifulSoup4`.
+* **Persistent History:** Stores scrape records in a relational database (`SQLAlchemy`) with paginated history endpoints.
+* **Enterprise Security:** Enforces `x-api-key` authentication, blocks local/private network SSRF targets, and applies rate limits via `SlowAPI`.
+* **Containerized & Tested:** Ready for cloud deployment with `Docker` and covered by `pytest` integration tests.
 
-## 🛠 ტექნოლოგიები
-- Python
-- FastAPI
-- SQLAlchemy (SQLite / Relational DB)
-- HTTPX
-- BeautifulSoup4
-- SlowAPI
-- Pytest
-- Docker
+## Quick Start
 
-## ⚙️ გაშვება და კონფიგურაცია
-
-ვირტუალური გარემოს შექმნა და გააქტიურება:
 ```bash
-python -m venv .venv
-source .venv/bin/activate
+python -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
-```
-
-გარემოს ცვლადების მითითება და სერვერის გაშვება:
-```bash
-export SCRAPER_API_KEY="use-a-long-random-secret"
-export DATABASE_URL="sqlite:///./scraper.db"
+export SCRAPER_API_KEY="your-secret-key"
 uvicorn main:app --host 0.0.0.0 --port 8000
 ```
 
-> **შენიშვნა:** დაცულ ენდფოინთებზე მოთხოვნისას აუცილებელია `x-api-key` ჰედერის გაგზავნა. `DATABASE_URL` ნაგულისხმევად იყენებს `sqlite:///./scraper.db`-ს. გაშვების შემდეგ ინტერაქტიული Swagger დოკუმენტაცია ხელმისაწვდომია მისამართზე `/docs`.
+Interactive Swagger documentation is available at `/docs` once running.
 
-## 🧪 ტესტების გაშვება
+## API Usage Example
+
+**Extract data from a URL:**
+```bash
+curl -X POST http://localhost:8000/scrape \
+  -H "x-api-key: your-secret-key" \
+  -H "Content-Type: application/json" \
+  -d '{"url": "https://example.com"}'
+```
+
+**Sample JSON Response:**
+```json
+{
+  "id": 1,
+  "url": "https://example.com",
+  "title": "Example Domain",
+  "snippet": "This domain is for use in illustrative examples...",
+  "links_count": 1,
+  "images_count": 0
+}
+```
+
+## Running Tests
 ```bash
 python -m pytest
-```
-
-## 📌 API მაგალითები
-
-ახალი URL-ის დასქრეიპება:
-```bash
-curl -H "x-api-key: $SCRAPER_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{"url":"[https://example.com](https://example.com)"}' \
-  http://localhost:8000/scrape
-```
-
-ისტორიის ნახვა (პაგინაციით):
-```bash
-curl -H "x-api-key: $SCRAPER_API_KEY" \
-  "http://localhost:8000/history?page=1&limit=20"
-```
-
-კონკრეტული ჩანაწერის წაკითხვა ID-ით:
-```bash
-curl -H "x-api-key: $SCRAPER_API_KEY" \
-  http://localhost:8000/history/1
 ```
